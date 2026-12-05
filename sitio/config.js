@@ -1,0 +1,8 @@
+// Configuración de la biblioteca en la nube (Supabase).
+// Mientras estén vacíos, la app funciona solo con la biblioteca local del navegador.
+// Rellena los dos valores entre comillas y guarda (ver docs/GUIA-SUPABASE.md).
+// Aquí SOLO va la clave pública (publishable / anon). Nunca la clave secreta ni la contraseña de la base de datos.
+window.LITEZILLA_CONFIG = {
+  supabaseUrl: "",   // ejemplo: "https://abcdxyz.supabase.co"
+  supabaseKey: ""    // ejemplo: "sb_publishable_..."
+};

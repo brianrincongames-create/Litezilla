@@ -8,6 +8,7 @@ Interfaz en español, paleta fija de 12 colores y todo el procesamiento de imág
 | Carpeta / archivo | Qué es |
 |---|---|
 | `sitio/index.html` | La aplicación completa (un solo archivo). **Es lo que se publica.** |
+| `sitio/config.js` | Aquí se pegan la URL y la clave pública de Supabase para activar la biblioteca en la nube. |
 | `sitio/_headers` | Encabezados de seguridad y caché para Cloudflare Pages. |
 | `supabase/schema.sql` | Tabla de la biblioteca en la nube. Todavía no se usa. |
 | `docs/` | Guías paso a paso. |
@@ -33,4 +34,4 @@ Cada vez que cambies archivos en la rama `main`, Cloudflare publica la nueva ver
 Contraseñas, la contraseña de la base de datos de Supabase ni la clave secreta (`service_role` / `secret`).
 La clave pública de Supabase sí puede estar en la app.
 
-Guía completa: `docs/GUIA-GITHUB-CLOUDFLARE.md`.
+Guías: `docs/GUIA-GITHUB-CLOUDFLARE.md` (publicar) y `docs/GUIA-SUPABASE.md` (biblioteca en la nube).

@@ -1,56 +1,82 @@
-# Supabase: qué es y cómo prepararlo (para después)
+# Guía: biblioteca en la nube con Supabase (solo para ti)
 
-No hace falta nada de esto para publicar la app en Cloudflare. Es la guía para cuando quieras una biblioteca compartida.
+La app ya trae el código listo. Falta crear tu proyecto en Supabase y pegar dos datos en `sitio/config.js`.
+Mientras `config.js` esté vacío, la app funciona como siempre, con la biblioteca guardada en el navegador.
 
-## Qué es y para qué lo usaríamos
-Supabase es un servicio que te da una **base de datos en internet** (Postgres) y un sistema de **inicio de sesión**, con plan gratuito. En LiteZilla lo usaríamos para:
+## Cómo se comporta
+- La biblioteca queda **protegida con tu cuenta** (correo y contraseña). Nadie más ve tus diseños.
+- Al iniciar sesión, **tus diseños locales se suben solos** a la nube.
+- Al guardar, se guarda en la nube y también en una copia local del navegador.
+- Si no hay conexión, **sigues trabajando** con la copia local. Los diseños que no se pudieron subir quedan marcados como "solo local" y se suben cuando vuelva la conexión.
+- **Avisos discretos:**
+  - Un **punto de color** arriba a la derecha: verde = conectada, gris = sin iniciar sesión, ámbar = sin conexión. Pulsarlo muestra un mensaje breve.
+  - Un mensaje pequeño abajo que desaparece solo, únicamente cuando algo falla.
+  - En la ventana de la biblioteca, cada diseño muestra ☁ si ya está en la nube.
 
-1. **Biblioteca en la nube:** que tus diseños estén disponibles en cualquier dispositivo, no solo en un navegador.
-2. **Inicio de sesión** (opcional): que cada persona vea solo sus diseños.
-3. **Paquete de ejemplo público:** diseños que ven todos, como el corazón, la carita y la estrella.
-
-La app seguiría alojada en Cloudflare. Supabase solo guardaría los datos.
-
-## Límites del plan gratuito (revisados hoy)
-- 2 proyectos activos, con una base de datos de 500 MB cada uno. Un diseño de 64×26 ocupa unos 2 KB, así que caben decenas de miles.
-- 50.000 usuarios activos al mes, 5 GB de transferencia al mes y 1 GB de archivos.
-- **Un proyecto gratuito se pausa tras 1 semana sin actividad.** Si nadie usa la biblioteca durante una semana, la biblioteca dejará de responder hasta que entres al panel y lo reactives. No se pierden los datos. Es el límite que más conviene tener presente.
-- El plan Pro ($25 al mes) quita la pausa. Solo lo necesitarías si mucha gente depende de la biblioteca.
-
-## Qué puedes ir preparando tú
+## Paso 1 — Crear la cuenta y el proyecto
 1. Entra a **supabase.com** y crea una cuenta (con GitHub o con tu correo).
 2. Pulsa **New project** y completa:
-   - **Nombre:** `litezilla`.
-   - **Database password:** una contraseña larga. Guárdala en un gestor de contraseñas; no la compartas conmigo ni la pongas en la app.
-   - **Region:** la más cercana a quienes usarán la app.
+   - **Name:** `litezilla`.
+   - **Database password:** una contraseña larga. Guárdala en un gestor de contraseñas. No la pegues en la app ni en GitHub.
+   - **Region:** la más cercana a ti.
    - Plan **Free**.
-3. Espera uno o dos minutos a que se cree el proyecto.
-4. Ve a **SQL Editor → New query**, pega el contenido de `supabase/schema.sql` y pulsa **Run**. Eso crea la tabla `designs` y las reglas de seguridad.
-5. Ve a **Project Settings → API** y anota estos dos datos:
-   - **Project URL** (algo como `https://xxxx.supabase.co`).
-   - La **clave pública**. Puede llamarse `anon` o `publishable`.
+3. Espera uno o dos minutos a que se cree.
 
-## Qué me tienes que pasar después
-Solo la **Project URL** y la **clave pública**. Ambas están pensadas para estar visibles dentro de la app, así que no es un secreto.
+## Paso 2 — Crear la tabla
+1. En el menú de la izquierda abre **SQL Editor** y pulsa **New query**.
+2. Abre `supabase/schema.sql`, copia todo el contenido, pégalo y pulsa **Run**.
+3. Debe decir que se ejecutó con éxito. Eso crea la tabla `designs` y las reglas de seguridad.
 
-**Nunca me pases ni pongas en la app** la clave **secreta** (`service_role` o `secret`) ni la contraseña de la base de datos. Esas dan control total.
+## Paso 3 — Crear tu usuario y cerrar el registro
+1. Ve a **Authentication → Users** y pulsa **Add user**. Elige la opción de crear un usuario nuevo con correo y contraseña.
+2. Escribe **tu correo** y **una contraseña** (no la misma que la de la base de datos). Si ves una casilla para confirmar el usuario automáticamente (por ejemplo, **Auto Confirm User**), márcala.
+3. Ve a **Authentication → Configuration → Sign In / Providers**, abre **Email** y **desactiva "Allow new users to sign up"**. Así nadie más puede crear cuentas. Solo existirá la tuya.
 
-## Cómo se protege la información
-La clave pública la puede ver cualquiera que abra la app. Lo que protege los datos son las **reglas de seguridad por filas (RLS)** del archivo `schema.sql`:
-- Cada persona solo puede ver, crear, editar y borrar sus propios diseños.
-- Los diseños públicos solo se marcan como públicos desde tu panel de Supabase.
-- Nadie puede crear diseños públicos desde la app.
+Los nombres exactos de los botones pueden variar un poco según cuándo entres.
 
-## Qué haré yo cuando me pases los datos
-1. Conectar el botón **Biblioteca** a Supabase: guardar, buscar, abrir y borrar.
-2. Añadir el inicio de sesión (enlace por correo, o Google si lo prefieres).
-3. Cargar el paquete de ejemplo desde la base de datos.
-4. Mantener la biblioteca local como respaldo si no hay conexión.
-5. Probarlo todo antes de que lo subas a GitHub, para que Cloudflare lo publique.
+## Paso 4 — Copiar los dos datos
+1. **URL del proyecto:** **Project Settings → Integrations → Data API**, campo **API URL**. Se ve como `https://abcdxyz.supabase.co`.
+2. **Clave pública:** **Configuration → API Keys** y copia la **publishable key**. Empieza por `sb_publishable_`. Si tu proyecto es más antiguo, puede llamarse `anon`.
 
-Al activar el inicio de sesión tendrás que agregar la dirección de tu app (`https://TU-PROYECTO.pages.dev`) en Supabase, en **Authentication → URL Configuration**. Te diré exactamente dónde cuando llegue ese paso.
+No uses la clave **secreta** (`secret` / `service_role`).
 
-## Decisiones que conviene pensar antes
-- ¿La biblioteca es solo para ti, o para varias personas con su propia cuenta?
-- ¿Quieres que la gente pueda compartirse diseños entre sí, o solo tener el paquete público que tú publiques?
-- ¿Te importa la pausa de una semana sin uso, o prefieres que la app avise cuando no pueda conectarse?
+## Paso 5 — Ponerlos en la app
+1. En GitHub abre `sitio/config.js` y pulsa el **lápiz** (Edit this file).
+2. Pega los datos entre las comillas:
+
+```js
+window.LITEZILLA_CONFIG = {
+  supabaseUrl: "https://abcdxyz.supabase.co",
+  supabaseKey: "sb_publishable_..."
+};
+```
+
+3. Pulsa **Commit changes**. En aproximadamente un minuto Cloudflare publica la versión con la nube activa.
+
+## Paso 6 — Usarla
+1. Abre la app y ve a **Archivo → Biblioteca**.
+2. Escribe el correo y la contraseña del Paso 3 y pulsa **Entrar**.
+3. Tus diseños locales aparecen con ☁ cuando terminan de subirse.
+4. Para cerrar sesión en ese navegador, pulsa **Salir de la nube**. La copia local se conserva.
+
+La sesión queda guardada en ese navegador. En otro dispositivo tendrás que entrar de nuevo con tu correo y contraseña.
+
+## Si el punto se pone ámbar
+Significa que la app no pudo comunicarse con Supabase. Las causas más comunes:
+- **El proyecto está en pausa.** Los proyectos gratuitos se pausan tras una semana sin actividad. Entra al panel de Supabase y reactívalo con **Restore project**. No se pierden los datos. Usar la biblioteca con regularidad ayuda, pero no tengo confirmado exactamente qué cuenta como actividad.
+- **La URL está mal escrita.** Debe empezar por `https://`, terminar en `.supabase.co` y no llevar nada después.
+- **No hay internet.** Cuando vuelva, los diseños pendientes se suben solos al abrir la biblioteca.
+
+## Otros problemas
+- **"Correo o contraseña incorrectos":** revisa que el usuario exista en **Authentication → Users** y que esté confirmado.
+- **Se queda gris aunque pusiste los datos:** puede ser caché. Recarga con **Ctrl + F5** y comprueba que `config.js` tiene los valores guardados.
+- **Los diseños no se guardan en la nube:** comprueba que ejecutaste `schema.sql` en el Paso 2.
+
+## Seguridad
+- La clave pública está pensada para ir dentro de la app, aunque cualquiera pueda verla. Lo que protege tus diseños son las **reglas de seguridad por filas (RLS)** de `schema.sql`: cada cuenta solo accede a sus propios diseños.
+- **Nunca pongas** en `config.js` ni en GitHub: la contraseña de la base de datos, la clave `secret` / `service_role` ni la contraseña de tu cuenta.
+- Haz de vez en cuando **Archivo → Guardar** de tus diseños importantes, para tener una copia propia en tu computador.
+
+## Límites gratuitos (revisados al preparar esta guía)
+- 2 proyectos activos y 500 MB de base de datos. Un diseño de 64×26 ocupa unos 2 KB, así que caben decenas de miles.
+- La pausa por inactividad de una semana, ya descrita.

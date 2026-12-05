@@ -2,6 +2,7 @@
 <meta name="description" content="LiteZilla Studio: editor de arte en puntos y plantillas de ensamblaje para tableros de clavijas LED circulares.">
 <meta name="theme-color" content="#0d1017">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%230d1017%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2718%27 fill=%27none%27 stroke=%27%2300e5ff%27 stroke-width=%276%27/%3E%3C/svg%3E">
+<script src="config.js"></script>
 <style>
 :root{--bg:#0d1017;--pn:#151a24;--ln:#262d3b;--tx:#dbe4f0;--ac:#00e5ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
@@ -386,5 +387,43 @@ addEventListener('keydown',e=>{if(!curImg||e.target.tagName=='INPUT'||e.target.t
 ['grt','grl','grb','grr','gru'].forEach(id=>$(id).addEventListener('change',()=>{}));
 const c2=document.createElement('style');c2.textContent='#cv{touch-action:none}';document.head.append(c2);
 const names={grt:'Superior',grl:'Izquierda',grb:'Inferior',grr:'Derecha',gru:'Numerar de abajo hacia arriba'};Object.entries(names).forEach(([id,n])=>{const l=$(id).closest('label');l.firstChild.textContent=n})}
+/*CLOUD*/
+const CFG=window.LITEZILLA_CONFIG||{},CLOUD=!!(CFG.supabaseUrl&&CFG.supabaseKey),SB={url:String(CFG.supabaseUrl||'').replace(/\/+$/,''),key:CFG.supabaseKey||'',ses:null,state:'off',noted:false};
+try{SB.ses=JSON.parse(localStorage.getItem('lz_ses')||'null')}catch(e){}
+const toast=(t,ms=5000)=>{let d=$('toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;left:50%;bottom:78px;transform:translateX(-50%);max-width:90vw;background:#151a24;border:1px solid #2c3442;color:#b8c4d6;font-size:12px;padding:7px 12px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:60;text-align:center';document.body.append(d)}d.textContent=t;d.style.opacity=1;clearTimeout(d._t);d._t=setTimeout(()=>d.style.opacity=0,ms)};
+const saveLib=L=>{try{localStorage.setItem('lz_lib',JSON.stringify(L))}catch(e){toast('No hay espacio en este navegador para guardar la biblioteca.')}};
+function setState(st){SB.state=st;const d=$('cdot');if(d){d.style.display=CLOUD?'inline-block':'none';d.style.background={ok:'#3ddc84',out:'#6b7686',err:'#ffb020'}[st]||'#6b7686';d.title={ok:'Nube conectada',out:'Nube: sin iniciar sesión',err:'Nube: sin conexión (se usa la copia de este navegador)'}[st]||''}
+const t=$('cst');if(t)t.textContent={ok:'Nube conectada'+(SB.ses&&SB.ses.email?' · '+SB.ses.email:''),out:'Nube: inicia sesión para sincronizar tus diseños.',err:'Sin conexión con la nube: se usa la copia de este navegador. Si el proyecto de Supabase está en pausa, reactívalo desde su panel.'}[st]||'';
+const f=$('cform');if(f)f.style.display=(st=='out'||(st=='err'&&!SB.ses))?'flex':'none';const o=$('cout');if(o)o.style.display=SB.ses?'inline-block':'none'}
+async function sbFetch(path,opt={},retry=true,noAuth=false){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
+try{const h={apikey:SB.key,'Content-Type':'application/json',...(opt.headers||{})};if(SB.ses&&!noAuth)h.Authorization='Bearer '+SB.ses.access_token;
+const r=await fetch(SB.url+path,{...opt,headers:h,signal:ctl.signal});clearTimeout(tm);
+if(r.status==401&&retry&&SB.ses&&SB.ses.refresh_token&&!noAuth&&await refresh())return sbFetch(path,opt,false);return r}catch(e){clearTimeout(tm);throw e}}
+async function refresh(){try{const r=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:SB.ses.refresh_token})},false,true);if(!r.ok){SB.ses=null;localStorage.removeItem('lz_ses');setState('out');return false}const j=await r.json();SB.ses={...SB.ses,access_token:j.access_token,refresh_token:j.refresh_token};localStorage.setItem('lz_ses',JSON.stringify(SB.ses));return true}catch(e){return false}}
+const lostMsg=()=>{setState('err');if(!SB.noted){SB.noted=true;toast('No hay conexión con la nube. Se usa la copia de este navegador.')}};
+async function cloudList(){const r=await sbFetch('/rest/v1/designs?select=id,name,width,height,data&order=created_at.desc');if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+async function cloudInsert(o){const r=await sbFetch('/rest/v1/designs',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({name:o.n,width:o.w,height:o.h,data:o.g})});if(!r.ok)throw new Error('HTTP '+r.status);return (await r.json())[0]}
+async function cloudDelete(id){const r=await sbFetch('/rest/v1/designs?id=eq.'+encodeURIComponent(id),{method:'DELETE'});if(!r.ok)throw new Error('HTTP '+r.status)}
+async function libSync(){if(!CLOUD||!SB.ses)return false;try{const L=lib();for(const o of L.filter(x=>!x.id)){const n=await cloudInsert(o);o.id=n.id}saveLib(L);const rem=await cloudList();saveLib(rem.map(d=>({id:d.id,n:d.name,w:d.width,h:d.height,g:d.data})));setState('ok');return true}catch(e){if(SB.ses)lostMsg();else setState('out');return false}}
+async function addItem(o,L){L.push(o);saveLib(L);if(CLOUD&&SB.ses){try{const r=await cloudInsert(o);o.id=r.id;saveLib(L);setState('ok')}catch(e){setState('err');toast('No se pudo guardar en la nube; queda en este navegador y se subirá después.')}}}
+async function login(){const em=$('cem').value.trim(),pw=$('cpw').value;if(!em||!pw)return;try{const r=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})},false,true);if(!r.ok){toast('Correo o contraseña incorrectos.');return}const j=await r.json();SB.ses={access_token:j.access_token,refresh_token:j.refresh_token,email:em};localStorage.setItem('lz_ses',JSON.stringify(SB.ses));$('cpw').value='';setState('ok');await libSync();libList()}catch(e){lostMsg()}}
+libList=function(){const q=$('lq').value.toLowerCase(),box=$('lbl');box.innerHTML='';const L=lib();
+if(!L.length){const e=document.createElement('div');e.style.cssText='color:#8a97ab;font-size:12px;margin:8px 0';e.textContent='Todavía no hay diseños guardados.';box.append(e)}
+L.forEach((o,k)=>{if(!o.n.toLowerCase().includes(q))return;const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;align-items:center;margin:4px 0';const c=document.createElement('canvas');c.width=60;c.height=40;const x=c.getContext('2d'),G=dec(o.g),z=Math.min(60/o.w,40/o.h);for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++){const v=G[j*o.w+i];x.fillStyle=v<0?'#1b2029':PAL[v];x.fillRect(i*z,j*z,Math.max(1,z-.3),Math.max(1,z-.3))}
+const t=document.createElement('span');t.style.flex='1';t.textContent=`${o.n} (${o.w}\u00d7${o.h})`+(CLOUD?(o.id?' \u2601':' \u00b7 solo local'):'');
+const b1=document.createElement('button');b1.textContent='Abrir';b1.onclick=()=>{W=o.w;H=o.h;g=dec(o.g);layers=[{n:'Capa 1',v:1,l:0,g}];ai=0;undo=[];redo=[];curImg=null;lay();draw();$('lb').close()};
+const b3=document.createElement('button');b3.textContent='Sello';b3.onclick=()=>{fl={w:o.w,h:o.h,d:dec(o.g),x:hov?hov[0]:0,y:hov?hov[1]:0};$('lb').close();draw()};
+const b2=document.createElement('button');b2.textContent='\u2715';b2.onclick=async()=>{const L2=lib();if(o.id&&CLOUD){if(!SB.ses){toast('Inicia sesión para borrar diseños de la nube.');return}try{await cloudDelete(o.id)}catch(e){setState('err');toast('No se pudo borrar en la nube. Inténtalo de nuevo cuando haya conexión.');return}}const i=L2.findIndex(y=>(o.id&&y.id==o.id)||(!o.id&&y.g==o.g&&y.n==o.n));if(i>=0)L2.splice(i,1);saveLib(L2);libList()};
+d.append(c,t,b1,b3,b2);box.append(d)})};
+$('lq').oninput=libList;
+$('lbb').onclick=async()=>{libList();$('lb').showModal();if(CLOUD&&SB.ses){await libSync();libList()}};
+$('ls').onclick=async()=>{const n=$('ln').value.trim()||$('pname').value,L=lib();$('ln').value='';await addItem({n,w:W,h:H,g:enc(C(1))},L);libList()};
+$('lex').onclick=async()=>{const K={R:2,W:1,Y:4,K:0,B:8,G:5,O:3},D=[['Coraz\u00f3n','.RR...RR.|RRRR.RRRR|RRRRRRRRR|RRRRRRRRR|.RRRRRRR.|..RRRRR..|...RRR...|....R....'],['Carita','..YYYYY..|.YYYYYYY.|YYKYYYKYY|YYKYYYKYY|YYYYYYYYY|YKYYYYYKY|YYKKKKKYY|.YYYYYYY.|..YYYYY..'],['Estrella','.....Y.....|.....Y.....|....YYY....|YYYYYYYYYYY|.YYYYYYYYY.|..YYYYYYY..|..YYYYYYY..|.YYYY.YYYY.|.YYY...YYY.|.YY.....YY.']],L=lib();for(const [n,t] of D){const r=t.split('|');await addItem({n,w:r[0].length,h:r.length,g:enc(r.join('').split('').map(c=>c in K?K[c]:-1))},L)}libList()};
+{const bar=document.createElement('div');bar.id='cloudbar';bar.style.cssText='margin:6px 0;font-size:12px;color:#8a97ab'+(CLOUD?'':';display:none');bar.innerHTML='<div id="cst"></div><div id="cform" style="display:none;gap:6px;margin-top:6px;flex-wrap:wrap"><input id="cem" type="email" placeholder="Correo" style="width:150px" autocomplete="username"><input id="cpw" type="password" placeholder="Contraseña" style="width:120px" autocomplete="current-password"><button id="cin">Entrar</button></div><button id="cout" style="display:none;margin-top:6px">Salir de la nube</button>';$('ln').before(bar);
+const dot=document.createElement('span');dot.id='cdot';dot.style.cssText='display:none;width:9px;height:9px;border-radius:50%;background:#6b7686;margin-left:2px;cursor:pointer;flex:none';dot.onclick=()=>toast(dot.title||'');$('top').append(dot);
+$('cin').onclick=login;$('cpw').onkeydown=e=>{if(e.key=='Enter')login()};
+$('cout').onclick=async()=>{try{await sbFetch('/auth/v1/logout',{method:'POST'},false)}catch(e){}SB.ses=null;localStorage.removeItem('lz_ses');setState('out');libList()}}
+addEventListener('online',()=>{if(CLOUD&&SB.ses)libSync().then(()=>{if($('lb').open)libList()})});
+if(CLOUD){setState(SB.ses?'ok':'out');if(SB.ses)setTimeout(async()=>{try{const r=await sbFetch('/rest/v1/designs?select=id&limit=1');if(r.ok)setState('ok');else if(r.status==401)setState('out');else lostMsg()}catch(e){lostMsg()}},700)}
 ui();lay();draw();
 </script></body></html>
