@@ -40,9 +40,13 @@ Los nombres exactos de los botones pueden variar un poco según cuándo entres.
 
 No uses la clave **secreta** (`secret` / `service_role`).
 
-## Paso 5 — Ponerlos en la app
-1. En GitHub abre `sitio/config.js` y pulsa el **lápiz** (Edit this file).
-2. Pega los datos entre las comillas:
+## Paso 5 — Poner los dos datos en la app (una sola vez para todos tus dispositivos)
+La URL y la clave pública se guardan **en el sitio**, no en cada navegador. Así cualquier navegador o dispositivo que abra la app ya sabe a qué proyecto conectarse, y solo te pide el correo y la contraseña.
+
+1. En GitHub abre la carpeta `sitio`.
+2. Pulsa **Add file → Create new file**.
+3. En el nombre escribe exactamente `config.js`.
+4. Pega esto, cambiando los dos valores por los tuyos:
 
 ```js
 window.LITEZILLA_CONFIG = {
@@ -51,10 +55,14 @@ window.LITEZILLA_CONFIG = {
 };
 ```
 
-3. Pulsa **Commit changes**. En aproximadamente un minuto Cloudflare publica la versión con la nube activa.
+5. Pulsa **Commit changes**. En aproximadamente un minuto Cloudflare publica la app ya conectada.
 
-## Alternativa al Paso 5: conectar desde la app
-Si no quieres tocar `config.js`, abre **Archivo → Biblioteca**. Mientras no haya nube conectada, verás el mensaje "Los assets se guardan solo en este navegador" y el botón **Conectar con la nube…**. Pégale la URL y la clave pública, pulsa **Guardar y conectar**, y la app se recarga con el inicio de sesión disponible.
+**Importante:** `config.js` no viene dentro de los zips que te entrego, y no hay que subirlo cada vez que se actualice la app. Al actualizar, sube solo `index.html`. Así tus datos nunca se sobrescriben.
+
+Si prefieres, mándame la URL y la clave pública (son públicas, no secretas) y te preparo el archivo `config.js` ya listo para subir.
+
+## Plan B: conectar desde la app (solo ese navegador)
+Solo si no puedes crear `config.js`: abre **Archivo → Biblioteca**. Mientras no haya nube conectada, verás el mensaje "Los assets se guardan solo en este navegador" y el botón **Conectar con la nube…**. Pégale la URL y la clave pública, pulsa **Guardar y conectar**, y la app se recarga con el inicio de sesión disponible.
 - Esto guarda los datos **solo en ese navegador**. En otro dispositivo habría que repetirlo.
 - Para quitarlo, pulsa **Quitar conexión de este navegador**.
 - Si `config.js` tiene valores, esos tienen prioridad.

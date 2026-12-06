@@ -8,7 +8,7 @@ Interfaz en español, paleta fija de 12 colores y todo el procesamiento de imág
 | Carpeta / archivo | Qué es |
 |---|---|
 | `sitio/index.html` | La aplicación completa (un solo archivo). **Es lo que se publica.** |
-| `sitio/config.js` | Aquí se pegan la URL y la clave pública de Supabase para activar la biblioteca en la nube. |
+| `sitio/config.js` | **Lo creas tú una sola vez** (ver `config.example.js`) con la URL y la clave pública de Supabase. No viene en los zips, para que al actualizar nunca se sobrescriba. |
 | `sitio/_headers` | Encabezados de seguridad y caché para Cloudflare Pages. |
 | `supabase/schema.sql` | Tabla de la biblioteca en la nube. Todavía no se usa. |
 | `docs/` | Guías paso a paso. |
@@ -27,7 +27,7 @@ Cada vez que cambies archivos en la rama `main`, Cloudflare publica la nueva ver
 
 ## Cómo actualizar la app
 1. En GitHub, entra a la carpeta `sitio`.
-2. **Add file → Upload files** y arrastra el nuevo `index.html` (reemplaza al anterior).
+2. **Add file → Upload files** y arrastra **solo** el nuevo `index.html` (reemplaza al anterior). No toques `config.js`.
 3. Pulsa **Commit changes**. En aproximadamente un minuto la app queda actualizada.
 
 ## Qué no subir nunca a este repositorio

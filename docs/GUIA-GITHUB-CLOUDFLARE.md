@@ -54,6 +54,7 @@ El nombre exacto de algunos botones puede variar un poco según cuándo entres. 
 2. En GitHub abre la carpeta `sitio`.
 3. Pulsa **Add file → Upload files** y arrastra el nuevo `index.html`. Reemplaza al anterior.
 4. Pulsa **Commit changes**.
+   **Sube solo `index.html`.** Si sueltas toda la carpeta, podrías pisar tu `config.js`.
 5. Cloudflare detecta el cambio y publica la nueva versión en aproximadamente un minuto. Puedes verlo en **Deployments** dentro del proyecto.
 6. Si ves la versión vieja, recarga con **Ctrl + F5**.
 
