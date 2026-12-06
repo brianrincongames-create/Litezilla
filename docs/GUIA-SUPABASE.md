@@ -53,6 +53,15 @@ window.LITEZILLA_CONFIG = {
 
 3. Pulsa **Commit changes**. En aproximadamente un minuto Cloudflare publica la versión con la nube activa.
 
+## Alternativa al Paso 5: conectar desde la app
+Si no quieres tocar `config.js`, abre **Archivo → Biblioteca**. Mientras no haya nube conectada, verás el mensaje "Los assets se guardan solo en este navegador" y el botón **Conectar con la nube…**. Pégale la URL y la clave pública, pulsa **Guardar y conectar**, y la app se recarga con el inicio de sesión disponible.
+- Esto guarda los datos **solo en ese navegador**. En otro dispositivo habría que repetirlo.
+- Para quitarlo, pulsa **Quitar conexión de este navegador**.
+- Si `config.js` tiene valores, esos tienen prioridad.
+
+## Cómo saber si la nube está conectada
+Arriba a la derecha hay un **punto**: vacío = nube sin conectar (todo queda solo en este navegador), gris = falta iniciar sesión, verde = conectada, ámbar = sin conexión. Al pulsarlo se abre la biblioteca, donde verás el estado y el formulario para iniciar sesión.
+
 ## Paso 6 — Usarla
 1. Abre la app y ve a **Archivo → Biblioteca**.
 2. Escribe el correo y la contraseña del Paso 3 y pulsa **Entrar**.

@@ -23,7 +23,8 @@ También puedes añadir un archivo suelto como sello desde la pestaña **Capas �
 Pulsa **Importar archivos…** y selecciona todos los que quieras a la vez.
 - **Archivos `.pixelart` de la app antigua** (los que tienen `gridWidth`, `gridHeight` y `pixelData`) y los `.pixelart` de esta app. Las posiciones que no aparecen en el archivo quedan vacías y transparentes.
 - **Imágenes PNG o JPG** de una cuadrícula de puntos, como las que exportaba la app antigua. La app detecta los círculos, ignora las reglas con números y reconstruye el asset. La casilla **Blanco = vacío (imágenes)** hace que los círculos blancos cuenten como posiciones vacías, como en la app antigua.
-- **Nombre y categoría** salen del nombre del archivo cuando tiene la forma `Categoria_-_Nombre`. Por ejemplo, `Animals_-_Bear__1_-_friendly_bear_.pixelart` se guarda como el asset "Bear 1 - friendly bear" en la categoría "Animals".
+- **Nombre y categoría** salen del nombre del archivo, con la forma `Categoría - Nombre`. Por ejemplo, `Animals - Bear (1) - friendly bear.pixelart` se guarda como "Bear (1) - friendly bear" en la categoría "Animals". La primera parte antes de " - " es la categoría y el resto es el nombre. También se reconoce la forma con guiones bajos (`Animals_-_Bear__1_-_friendly_bear_`), que es como algunos sistemas renombran los archivos al subirlos. Si el archivo no tiene " - ", queda en "Sin categoría".
+- **Assets ya importados sin categoría:** si en tu biblioteca hay assets cuyo nombre empieza por la categoría (por ejemplo "Animals - Bear"), arriba de la lista aparece un aviso con el botón **Mover a su categoría**. Lo corrige de una vez, también en la nube.
 - Los **duplicados** (mismo nombre, categoría y contenido) se omiten, y la app avisa de cuántos se importaron, cuántos ya existían y cuántos no se pudieron leer.
 - Si la nube está conectada, los assets se suben en lotes de 50.
 
