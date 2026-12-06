@@ -34,4 +34,4 @@ Cada vez que cambies archivos en la rama `main`, Cloudflare publica la nueva ver
 Contraseñas, la contraseña de la base de datos de Supabase ni la clave secreta (`service_role` / `secret`).
 La clave pública de Supabase sí puede estar en la app.
 
-Guías: `docs/GUIA-GITHUB-CLOUDFLARE.md` (publicar) y `docs/GUIA-SUPABASE.md` (biblioteca en la nube).
+Guías: `docs/GUIA-GITHUB-CLOUDFLARE.md` (publicar) y `docs/GUIA-SUPABASE.md` (biblioteca en la nube) y `docs/GUIA-ASSETS.md` (biblioteca de assets e importación).
