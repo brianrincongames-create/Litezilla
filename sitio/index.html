@@ -13,7 +13,7 @@ button{cursor:pointer}button:hover,button.on{border-color:var(--ac);color:var(--
 #main{flex:1;display:flex;min-height:0}
 #tools{display:flex;flex-direction:column;gap:5px;padding:8px;background:var(--pn);border-right:1px solid var(--ln)}
 #tools button{width:38px;height:38px;padding:0;font-size:16px}
-#wrap{flex:1;overflow:auto;background:#090b10;position:relative}
+#wrap{flex:1;overflow:auto;background:#090b10;position:relative;display:flex}#cv{display:block;margin:auto;flex:none}
 #side{width:230px;background:var(--pn);border-left:1px solid var(--ln);padding:8px;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .tabs{display:flex;gap:4px}.tabs button{flex:1;padding:4px}
 .sec{display:none;flex-direction:column;gap:6px}.sec.on{display:flex}
@@ -521,5 +521,6 @@ await step('Servidor de autenticación','/auth/v1/health',false);if(SB.ses)await
 cfx.onclick=()=>{if(confirm('¿Quitar la conexión de este navegador? Tus assets locales se conservan.')){localStorage.removeItem('lz_cfg');localStorage.removeItem('lz_ses');location.reload()}};
 $('cdot').onclick=()=>{toast($('cdot').title);if(!$('lb').open)$('lbb').click()}}
 if(!CLOUD)setState('off');else setState(SB.state=='off'?(SB.ses?'ok':'out'):SB.state);
+{const cvw=()=>requestAnimationFrame(()=>{const w=$('wrap');w.scrollLeft=(w.scrollWidth-w.clientWidth)/2;w.scrollTop=(w.scrollHeight-w.clientHeight)/2});['zi','zo','zf','ok'].forEach(i=>$(i).addEventListener('click',cvw));$('preset').addEventListener('change',cvw);cvw()}
 ui();lay();draw();
 </script></body></html>
