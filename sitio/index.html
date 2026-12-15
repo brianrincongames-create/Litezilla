@@ -112,7 +112,7 @@ let cur='0';$('preset').onchange=function(){if(this.value=='x'){$('cust').hidden
 $('ok').onclick=()=>setSize(Math.max(4,Math.min(200,+$('cw').value)),Math.max(4,Math.min(200,+$('ch').value)));
 $('new').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Crear proyecto nuevo?')){$('pname').value='Proyecto sin título';init(W,H)}};
 const dl=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()};
-$('save').onclick=()=>{dl(new Blob([JSON.stringify({w:W,h:H,g:[...C(1)]})],{type:'application/json'}),$('pname').value+'.pixelart');dirty=false};
+$('save').onclick=()=>{sync();dl(new Blob([JSON.stringify({w:W,h:H,g:[...C(1)],name:$('pname').value,ai,layers:layers.map(L=>({n:L.n,v:L.v,l:L.l,g:enc(L.g)}))})],{type:'application/json'}),$('pname').value+'.pixelart');dirty=false};
 $('open').onclick=()=>$('f1').click();
 $('f1').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());W=d.w;H=d.h;g=Int8Array.from(d.g);layers=[{n:'Capa 1',v:1,l:0,g}];ai=0;lay();undo=[];redo=[];dirty=false;$('pname').value=e.target.files[0].name.replace(/\.pixelart$/,'');draw()}catch(x){alert('Archivo inválido')}};
 $('png').onclick=()=>{const nn=+$('pn').value,c=nn?guide(new Set([0,1,2,3,4,5,6,7,8,9,10,11]),1,nn,false):(()=>{const k=document.createElement('canvas');render(k,40,glow,true);return k})();c.toBlob(b=>dl(b,$('pname').value+'.png'))};
@@ -433,14 +433,15 @@ const libR=()=>{const L=lib();let ch=false;L.forEach(o=>{if(!o.id&&!o.k){o.k=rnd
 const keyOf=o=>o.id||o.k;let lbSel=null,lbCat='*';
 const hexIdx={};PAL.forEach((c,i)=>hexIdx[c]=i);
 const nearHex=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(String(h).trim());if(!m)return-1;const k='#'+m[1].toLowerCase();if(k in hexIdx)return hexIdx[k];const n=parseInt(m[1],16);return near(n>>16,(n>>8)&255,n&255)};
-function nameFromFile(f){let b=f.replace(/\.[^.]+$/,'');b=b.replace(/_-_/g,' - ').replace(/__(\d+)(?=\s|$)/g,' ($1)');const cl=t=>t.replace(/_+/g,' ').replace(/\s+/g,' ').trim(),p=b.split(/\s[-\u2013\u2014]\s/).map(cl).filter(Boolean);if(p.length>1)return{c:p[0],n:p.slice(1).join(' - ')};return{c:'',n:cl(b)}}
+function nameFromFile(f){let b=f.replace(/\.[^.]+$/,'');b=b.replace(/_-_/g,' - ').replace(/__(\d+)(?=\s|$)/g,' ($1)');const cl=t=>t.replace(/_+/g,' ').replace(/\s+/g,' ').trim(),p=b.split(/\s[-\u2013\u2014]\s/).map(cl).filter(Boolean),dim=t=>/^\d+\s*[x\u00d7-]\s*\d+$/i.test(t),dims=p.filter(dim),rest=p.filter(t=>!dim(t));
+if(dims.length&&rest.length)return{c:dims[0].replace(/\s/g,'').toLowerCase(),n:rest.join(' - ')};
+if(p.length>1)return{c:p[0],n:p.slice(1).join(' - ')};return{c:'',n:cl(b)}}
 const splitName=n=>{const r=nameFromFile(n+'.x');return r.c?r:null},pendingCat=()=>libR().filter(o=>!o.c&&splitName(o.n));
 async function autoCat(){const L=libR(),P=L.filter(o=>!o.c&&splitName(o.n));if(!P.length)return;P.forEach(o=>{const r=splitName(o.n);o.c=r.c;o.n=r.n;o.dirty=!!o.id});saveLib(L);renderLib();if(CLOUD&&SB.ses){await libSync();renderLib()}toast(P.length+' assets movidos a su categoría.',5000)}
 function trimG(G,w,h){let x0=w,y0=h,x1=-1,y1=-1;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(G[j*w+i]>=0){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}if(x1<0)return null;const nw=x1-x0+1,nh=y1-y0+1,o=new Int8Array(nw*nh);for(let j=0;j<nh;j++)for(let i=0;i<nw;i++)o[j*nw+i]=G[(j+y0)*w+i+x0];return{w:nw,h:nh,G:o}}
 function parseAsset(o,fname){const nm=nameFromFile(fname);let w,h,G;
 if(o&&Array.isArray(o.g)&&o.w&&o.h){w=o.w;h=o.h;G=Int8Array.from(o.g)}
-else if(o&&o.pixelData&&o.gridWidth&&o.gridHeight){w=o.gridWidth;h=o.gridHeight;G=new Int8Array(w*h).fill(-1);const ox=(o.artboardOffset&&o.artboardOffset.x)||0,oy=(o.artboardOffset&&o.artboardOffset.y)||0,ent=Array.isArray(o.pixelData)?o.pixelData:Object.entries(o.pixelData);
-for(const[k,hx]of ent){const[x,y]=String(k).split(',').map(Number),X=x-ox,Y=y-oy;if(X>=0&&Y>=0&&X<w&&Y<h){const v=nearHex(hx);if(v>=0)G[Y*w+X]=v}}}
+else if(o&&o.gridWidth&&o.gridHeight&&(o.pixelData||o.layers)){const pr=parseOld(o);if(!pr)return null;w=pr.w;h=pr.h;G=new Int8Array(w*h).fill(-1);pr.layers.forEach(l=>{if(!l.v)return;for(let i=0;i<G.length;i++)if(l.g[i]>=0)G[i]=l.g[i]})}
 else return null;
 if(!(w>=1&&h>=1&&w<=200&&h<=200)||G.length!=w*h)return null;const t=trimG(G,w,h);if(!t)return null;return{n:nm.n||'Asset',c:nm.c,w:t.w,h:t.h,g:enc(t.G)}}
 function gridFromImage(im,whiteEmpty){const k0=Math.min(1,1000/Math.max(im.width,im.height)),sw=Math.round(im.width*k0),sh=Math.round(im.height*k0),cv2=document.createElement('canvas');cv2.width=sw;cv2.height=sh;const c2=cv2.getContext('2d',{willReadFrequently:true});c2.drawImage(im,0,0,sw,sh);const D=c2.getImageData(0,0,sw,sh).data,N=sw*sh;
@@ -594,5 +595,17 @@ try{const f=PF[$('pat').value](A);for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){con
 // atajo Q: alternar mascara / color
 addEventListener('keydown',e=>{const t=e.target;if((t.tagName=='INPUT'&&t.type!='checkbox'&&t.type!='range')||t.tagName=='TEXTAREA'||t.tagName=='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;if(['lb','gd','kd'].some(i=>$(i)&&$(i).open))return;if(e.key.toLowerCase()=='q'){if(col==12){col=col0;ui()}else msw.click()}});
 const kp=$('kd').querySelector('pre');if(kp)kp.textContent=kp.textContent.replace('Relleno: G bote · I cuentagotas (o Shift+clic)','Relleno: G bote · I cuentagotas (o Shift+clic)\nMáscara: Q alterna máscara y color (con la máscara activa, pincel, bote, varita y goma la editan)')}
+function parseOld(o){const w=o.gridWidth,h=o.gridHeight;if(!(w>=1&&h>=1&&w<=200&&h<=200))return null;const ax=(o.artboardOffset&&o.artboardOffset.x)||0,ay=(o.artboardOffset&&o.artboardOffset.y)||0,
+src=Array.isArray(o.layers)&&o.layers.length?o.layers:[{name:'Capa 1',visible:true,locked:false,offsetX:0,offsetY:0,pixelData:o.pixelData||[]}];
+const L=src.map((l,k)=>{const G=new Int8Array(w*h).fill(-1),ox=(l.offsetX||0)-ax,oy=(l.offsetY||0)-ay,ent=Array.isArray(l.pixelData)?l.pixelData:Object.entries(l.pixelData||{});
+for(const[kk,hx]of ent){const[x,y]=String(kk).split(',').map(Number),X=x+ox,Y=y+oy;if(X>=0&&Y>=0&&X<w&&Y<h){const v=nearHex(hx);if(v>=0)G[Y*w+X]=v}}
+return{n:l.name||('Capa '+(k+1)),v:l.visible===false?0:1,l:l.locked?1:0,g:G}});const act=Math.max(0,src.findIndex(l=>l.id!==undefined&&l.id===o.activeLayerId));return{w,h,act,layers:L}}
+function applyProject(pr,name){if(dirty&&!confirm('Se reemplazará el tablero actual. ¿Continuar?'))return false;W=pr.w;H=pr.h;layers=pr.layers.map(l=>({n:l.n,v:l.v,l:l.l,g:l.g}));ai=Math.min(Math.max(0,pr.act||0),layers.length-1);g=layers[ai].g;undo=[];redo=[];mask=null;sel=null;curImg=null;fl=null;dirty=false;if(name)$('pname').value=name;$('preset').value='x';$('cust').hidden=false;$('cw').value=W;$('ch').value=H;lay();draw();$('zf').click();return true}
+$('f1').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text()),nm=nameFromFile(f.name).n||f.name.replace(/\.[^.]+$/,'');let pr=null,nme=d.name||nm;
+if(d.gridWidth&&d.gridHeight){pr=parseOld(d);nme=nm}
+else if(d.w&&d.h&&Array.isArray(d.layers)&&d.layers.length&&typeof d.layers[0].g=='string')pr={w:d.w,h:d.h,act:d.ai||0,layers:d.layers.map((l,k)=>({n:l.n||'Capa '+(k+1),v:l.v===0?0:1,l:l.l?1:0,g:dec(l.g)}))};
+else if(d.w&&d.h&&Array.isArray(d.g))pr={w:d.w,h:d.h,act:0,layers:[{n:'Capa 1',v:1,l:0,g:Int8Array.from(d.g)}]};
+if(!pr||pr.layers.some(l=>l.g.length!=pr.w*pr.h))throw 0;
+if(applyProject(pr,nme))toast('Proyecto abierto: '+pr.w+'\u00d7'+pr.h+' \u00b7 '+pr.layers.length+' capa'+(pr.layers.length>1?'s':''))}catch(x){alert('Archivo inválido o con un formato que no reconozco.')}e.target.value=''};
 ui();lay();draw();
 </script></body></html>
