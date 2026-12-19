@@ -111,8 +111,14 @@ function setSize(w,h){sync();const ow=W,oh=H,dx=(w-ow)>>1,dy=(h-oh)>>1;layers.fo
 let cur='0';$('preset').onchange=function(){if(this.value=='x'){$('cust').hidden=false;return}$('cust').hidden=true;cur=this.value;setSize(PRE[this.value][0],PRE[this.value][1])};
 $('ok').onclick=()=>setSize(Math.max(4,Math.min(200,+$('cw').value)),Math.max(4,Math.min(200,+$('ch').value)));
 $('new').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Crear proyecto nuevo?')){$('pname').value='Proyecto sin título';init(W,H)}};
-const dl=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()};
-$('save').onclick=()=>{sync();dl(new Blob([JSON.stringify({w:W,h:H,g:[...C(1)],name:$('pname').value,ai,layers:layers.map(L=>({n:L.n,v:L.v,l:L.l,g:enc(L.g)}))})],{type:'application/json'}),$('pname').value+'.pixelart');dirty=false};
+const safeName=n=>String(n||'dise\u00f1o').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim()||'dise\u00f1o';
+const FT={'.pixelart':['Proyecto LiteZilla',{'application/json':['.pixelart']}],'.png':['Imagen PNG',{'image/png':['.png']}],'.svg':['Imagen SVG',{'image/svg+xml':['.svg']}],'.json':['Archivo JSON',{'application/json':['.json']}]};let saveWarned=false;
+const dlFallback=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+async function dl(b,n){n=safeName(n);const ext=(n.match(/\.[^.]+$/)||[''])[0].toLowerCase();
+if(window.showSaveFilePicker){try{const o={suggestedName:n,id:'lz'+ext.replace('.','')};if(FT[ext])o.types=[{description:FT[ext][0],accept:FT[ext][1]}];const h=await window.showSaveFilePicker(o),w=await h.createWritable();await w.write(b);await w.close();toast('Guardado: '+h.name,3500);return true}
+catch(e){if(e&&e.name=='AbortError')return false;dlFallback(b,n);if(!saveWarned){saveWarned=true;toast(e&&e.name=='SecurityError'?'En esta vista no se puede elegir la carpeta, as\u00ed que se descarg\u00f3 el archivo. En tu sitio publicado s\u00ed aparece el selector.':'No se pudo abrir el selector de carpeta; se descarg\u00f3 el archivo.',6500)}return true}}
+dlFallback(b,n);if(!saveWarned){saveWarned=true;toast('Tu navegador no permite elegir d\u00f3nde guardar desde la app. Activa "Preguntar d\u00f3nde guardar cada archivo" en los ajustes de descargas del navegador.',8000)}return true}
+$('save').onclick=()=>{sync();dl(new Blob([JSON.stringify({w:W,h:H,g:[...C(1)],name:$('pname').value,ai,layers:layers.map(L=>({n:L.n,v:L.v,l:L.l,g:enc(L.g)}))})],{type:'application/json'}),$('pname').value+'.pixelart').then(ok=>{if(ok)dirty=false})};
 $('open').onclick=()=>$('f1').click();
 $('f1').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());W=d.w;H=d.h;g=Int8Array.from(d.g);layers=[{n:'Capa 1',v:1,l:0,g}];ai=0;lay();undo=[];redo=[];dirty=false;$('pname').value=e.target.files[0].name.replace(/\.pixelart$/,'');draw()}catch(x){alert('Archivo inválido')}};
 $('png').onclick=()=>{const nn=+$('pn').value,c=nn?guide(new Set([0,1,2,3,4,5,6,7,8,9,10,11]),1,nn,false):(()=>{const k=document.createElement('canvas');render(k,40,glow,true);return k})();c.toBlob(b=>dl(b,$('pname').value+'.png'))};
@@ -160,7 +166,12 @@ return c}
 $('gb').onclick=()=>{const n=new Array(12).fill(0);C().forEach(v=>v>=0&&n[v]++);$('gc').innerHTML=PAL.map((c,i)=>`<label><input type="checkbox" value="${i}" ${n[i]?'checked':''}><i style="background:${c};width:14px;height:14px;border-radius:50%;display:inline-block"></i>${n[i]}</label>`).join('');$('gd').showModal()};
 const gopt=()=>[+$('gm').value,+$('gn').value,$('gh').checked];
 $('g1').onclick=()=>{const s=new Set([...document.querySelectorAll('#gc input:checked')].map(i=>+i.value));if(!s.size)return;const[d,n,h]=gopt();guide(s,d,n,h).toBlob(b=>dl(b,$('pname').value+'-guia.png'))};
-$('g2').onclick=()=>{const[d,n,h]=gopt(),u=C();[...document.querySelectorAll('#gc input')].forEach((el,i)=>{const v=+el.value;if(!u.includes(v))return;setTimeout(()=>guide(new Set([v]),d,n,h).toBlob(b=>dl(b,`${$('pname').value}-${NM[v]}.png`)),i*400)})};
+$('g2').onclick=async()=>{const[d,n,h]=gopt(),u=C(),items=[...document.querySelectorAll('#gc input')].map(el=>+el.value).filter(v=>u.includes(v));if(!items.length)return;
+let dir=null;if(window.showDirectoryPicker){try{dir=await window.showDirectoryPicker({id:'lzguias',mode:'readwrite'})}catch(e){if(e&&e.name=='AbortError')return}}
+const base=safeName($('pname').value);let ok=0;
+try{for(const v of items){const name=base+'-'+NM[v]+'.png',blob=await new Promise(r=>guide(new Set([v]),d,n,h).toBlob(r));
+if(dir){const fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close()}else{dlFallback(blob,name);await new Promise(r=>setTimeout(r,400))}ok++}
+toast(dir?ok+' gu\u00edas guardadas en la carpeta elegida.':ok+' gu\u00edas descargadas.',4500)}catch(e){toast('No se pudieron guardar todas las gu\u00edas ('+ok+' de '+items.length+').',6000)}};
 $('g3').onclick=()=>$('gd').close();
 function usm(D,w,h,r,a){const n=D.length,t=new Float32Array(n),u=new Float32Array(n),o=new Uint8ClampedArray(n);
 for(let y=0;y<h;y++)for(let c=0;c<3;c++){let s=0,k=0;for(let x=0;x<r&&x<w;x++){s+=D[(y*w+x)*4+c];k++}for(let x=0;x<w;x++){if(x+r<w){s+=D[(y*w+x+r)*4+c];k++}if(x-r-1>=0){s-=D[(y*w+x-r-1)*4+c];k--}t[(y*w+x)*4+c]=s/k}}
